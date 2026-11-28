@@ -5,6 +5,7 @@ import {HttpError, json} from './errors.js';
 import {createService, getService, listServicesForUser, updateService} from './services.js';
 import {getMyQueue, joinQueue, leaveQueue, serveNext, viewQueue} from './queues.js';
 import {editUserProfile, getUserProfile} from './profiles.js';
+import {generateReport} from './reports.js';
 
 function bearerToken(headers = {}) {
   const header = headers.authorization || headers.Authorization || '';
@@ -28,6 +29,7 @@ export function handleApi({method, pathname, headers = {}, body = null}) {
     if (method === 'GET' && pathname === '/api/notifications') return listNotifications(token);
     if (method === 'POST' && pathname === '/api/notifications/read-all') return readAllNotifications(token);
     if (method === 'GET' && pathname === '/api/history') return listHistory(token);
+    if (method === 'POST' && pathname === '/api/reports') return generateReport(token, body);
     if (method === 'GET' && pathname === '/api/queue/me') return getMyQueue(token);
     const queueMatch = pathname.match(/^\/api\/queues\/([^/]+)$/);
     if (queueMatch && method === 'GET') return viewQueue(token, decodeURIComponent(queueMatch[1]));

@@ -4,13 +4,32 @@ import {session,isAdmin,clearSession} from './data/store.js';
 import {authView,submitAuth,logoutRemote,restoreSession} from './features/auth/auth.js';
 import {dashboard,joinPage,statusPage,historyPage} from './features/user/screens.js';
 import {joinQueue,leaveQueue} from './features/user/queue-actions.js';
-import {adminDashboard,serviceManagement,queueManagement} from './features/admin/screens.js';
+import {adminDashboard,serviceManagement,queueManagement,reportingModule} from './features/admin/screens.js';
 import {serveNextUser} from './features/admin/queue-actions.js';
 import {submitService, toggleService} from './features/admin/service-actions.js';
 
 const app=document.getElementById('app');
 const userPages={dashboard,join:joinPage,status:statusPage,history:historyPage};
-const adminPages = {'admin-dashboard': adminDashboard,'admin-services': serviceManagement,'admin-queue': queueManagement};
+const adminPages = {'admin-dashboard': adminDashboard,'admin-services': serviceManagement,'admin-queue': queueManagement,'admin-reports':reportingModule};
+
+function exportReportCsv(report) {
+  const quote = value => `"${String(value ?? '').replaceAll('"', '""')}"`;
+  const rows = [
+    ['QueueSmart report'], ['Generated',report.generatedAt], [],
+    ['Usage statistics'],
+    ['Users served','Unique users','Total participations','Average wait minutes'],
+    [report.statistics.usersServed,report.statistics.uniqueUsers,report.statistics.totalParticipations,report.statistics.averageWaitMinutes], [],
+    ['Service details and queue activity'],
+    ['Service','Description','Queue status','Expected duration','Total visits','Served','Left queue','Waiting'],
+    ...report.services.map(service => [service.name,service.description,service.queueStatus,service.expectedDuration,service.totalVisits,service.served,service.leftQueue,service.waiting]),
+    [], ['User participation history'],
+    ['Customer','Email','Service','Priority','Joined','Finished','Outcome','Wait minutes'],
+    ...report.entries.map(entry => [entry.name,entry.email,entry.serviceName,entry.priority,entry.joinedAt,entry.finishedAt,entry.status,entry.waitMinutes])];
+  const blob = new Blob([rows.map(row => row.map(quote).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const link = document.createElement('a'); link.href = URL.createObjectURL(blob);
+  link.download = `queuesmart-report-${new Date().toISOString().slice(0,10)}.csv`; link.click();
+  URL.revokeObjectURL(link.href);
+}
 function toast(message){state.toast=message;render();setTimeout(()=>{if(state.toast===message){state.toast=null;render()}},3500)}
 async function navigate(page){
   state.serviceForm=null;state.page=page;state.notificationsOpen=false;
@@ -28,12 +47,18 @@ function render(){
 function resetClientState(){
   clearSession();
   state.serviceForm=null;
+  state.report=null;
   state.authPage='login';
   state.page='dashboard';
   state.adminSelected='advising';
 }
 app.addEventListener('submit',e=>{
   if(e.target.id==='service-form'){e.preventDefault();return submitService(e.target,{render,toast})}
+  if(e.target.id==='report-form'){
+    e.preventDefault();
+    const values=Object.fromEntries(new FormData(e.target));
+    return api('/api/reports',{method:'POST',body:values}).then(report=>{state.report=report;render()}).catch(error=>toast(error.message));
+  }
   if(e.target.id==='auth-form'){e.preventDefault();return submitAuth(e.target,{render,toast})}
 });
 app.addEventListener('click',async e=>{
@@ -48,6 +73,7 @@ app.addEventListener('click',async e=>{
   }else if(el.dataset.action==='cancel-service-form'&&isAdmin()){
     state.serviceForm=null;render();
   }else if(el.dataset.action==='toggle-service'){toggleService(el.dataset.serviceId,{render,toast})}
+  else if(el.dataset.action==='export-report'&&state.report)exportReportCsv(state.report)
   else if(el.dataset.adminService){state.adminSelected=el.dataset.adminService;render()}
   else if(el.dataset.action==='serve-next'){
     try {const served=await serveNextUser(el.dataset.serviceId);toast(`${served.name} was served.`);}
