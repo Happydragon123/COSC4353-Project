@@ -13,6 +13,7 @@ The prototype includes user account screens, queue interactions, and an admin vi
 - View the user dashboard and available services
 - Join a service queue and view queue status
 - Refresh queue status and receive automatic updates every five seconds
+- Choose a 5, 10, 15, or 20-minute smart reminder window before their turn
 - View queue history and in-app notifications
 
 ### Admin experience
@@ -22,6 +23,36 @@ The prototype includes user account screens, queue interactions, and an admin vi
 - View the queue for a selected service
 - Serve the next person in priority and arrival order
 - Create and edit services (name, description, expected duration, priority)
+
+## Smart Turn Reminder
+
+### What makes it smart
+
+The reminder adapts to:
+
+- The user's current queue position
+- The service's expected duration
+- Priority-based queue changes
+- The user's preferred warning time
+
+It is dynamic rather than tied to a fixed queue position.
+
+### How it improves the user experience
+
+Users no longer need to continuously monitor their position. They receive a
+personalized warning with their current position and estimated minutes remaining,
+giving them time to return and prepare for service.
+
+### How it integrates with the existing system
+
+- Stores `turnReminderMinutes` in existing profile preferences
+- Uses the existing wait-time calculation
+- Recalculates after joins, departures, service completions, and priority changes
+- Uses the existing persistent notification system
+- Prevents duplicate reminders with the existing per-visit notification flag
+- Defaults to 10 minutes for users who have not selected a preference
+- Validates supported reminder values server-side
+- Evaluates the queue immediately when the preference changes
 
 ## Technology
 
@@ -62,10 +93,13 @@ Missing, invalid, or logged-out tokens return 401.
 | GET | `/api/history` | `{history: [...]}` newest completion first |
 
 Notifications include `{id, entryId, serviceId, type, text, time, read}`.
-A successful join triggers `joined`; reaching position 1 or 2 triggers
-`approaching` once per visit, including when joining an empty queue.
-Serving or leaving also triggers `served` or `left` and checks who has moved
-into the first two positions. Reads and failed queue operations trigger no events.
+A successful join triggers `joined`. The smart turn reminder recalculates the
+user's wait after every queue mutation from their live position and the service's
+expected duration. It triggers `approaching` once per visit when that estimate is
+within the user's saved `turnReminderMinutes` profile preference (5, 10, 15, or
+20 minutes; 10 by default), including when joining an empty queue.
+Serving or leaving also triggers `served` or `left` and checks whose updated
+estimate has entered their reminder window. Reads and failed queue operations trigger no events.
 Marking all read is idempotent and future notifications remain unread.
 
 History includes `{id, serviceId, serviceName, priority, joinedAt, position,

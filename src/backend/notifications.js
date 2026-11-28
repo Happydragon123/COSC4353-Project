@@ -1,19 +1,28 @@
 import {markApproachingNotified} from './queue-repository.js';
 import {requireAuth} from './auth.js';
 import {json} from './errors.js';
-import {addNotification, notificationsForUser, markNotificationsRead} from './memory.js';
+import {estimateWaitMinutes} from './wait-time.js';
+import {addNotification, findUserById, notificationsForUser, markNotificationsRead} from './memory.js';
+
+export const DEFAULT_REMINDER_MINUTES = 10;
 
 export function notifyQueueEvent(entry, type, text) {
   addNotification(entry.userId, {entryId: entry.id, serviceId: entry.serviceId, type, text});
 }
 
-// One approaching-turn notification per visit, even if priority joins push the
-// visitor back and they later enter the first two positions again.
+// Send one personalized reminder per visit once the live estimate falls within
+// the visitor's preferred warning window. Priority changes are accounted for
+// because this runs after every queue mutation.
 export function notifyApproaching(queue, service) {
-  queue.slice(0, 2).forEach((entry, index) => {
+  queue.forEach((entry, index) => {
     if (entry.approachingNotified) return;
+    const user = findUserById(entry.userId);
+    const leadTime = user?.preferences?.turnReminderMinutes ?? DEFAULT_REMINDER_MINUTES;
+    const estimate = estimateWaitMinutes(index + 1, service.expectedDuration);
+    if (estimate > leadTime) return;
     notifyQueueEvent(entry, 'approaching',
-      `Almost ready! You’re now #${index + 1} in the ${service.name} queue.`);
+      `Smart reminder: your turn at ${service.name} is about ${estimate} minutes away ` +
+      `(position #${index + 1}). Please be ready.`);
     markApproachingNotified(entry.id);
   });
 }

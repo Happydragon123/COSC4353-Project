@@ -101,6 +101,9 @@ export function validateUserProfile(input = {}) {
     const preferences = input.preferences;
     if (!preferences || typeof preferences !== 'object' || Array.isArray(preferences)) {
       errors.preferences = 'Preferences must be an object.';
+    } else if (Object.hasOwn(preferences, 'turnReminderMinutes') &&
+        ![5, 10, 15, 20].includes(preferences.turnReminderMinutes)) {
+      errors.preferences = 'Reminder time must be 5, 10, 15, or 20 minutes.';
     } else if (JSON.stringify(preferences).length > 2000) {
       errors.preferences = 'Preferences are too large.';
     } else values.preferences = structuredClone(preferences);

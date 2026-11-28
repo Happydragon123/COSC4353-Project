@@ -1,7 +1,9 @@
 import {validateUserProfile} from '../shared/validate.js';
 import {requireAuth} from './auth.js';
 import {HttpError, json} from './errors.js';
-import {findUserById, publicUserProfile, updateUserProfile} from './memory.js';
+import {transaction} from './database.js';
+import {notifyApproaching} from './notifications.js';
+import {allQueueEntries, findServiceById, findUserById, publicUserProfile, queueForService, updateUserProfile} from './memory.js';
 
 function requireBody(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -20,6 +22,12 @@ export function editUserProfile(token, body) {
   requireBody(body);
   const {values, errors} = validateUserProfile(body);
   if (Object.keys(errors).length) throw new HttpError(400, 'Please correct the highlighted fields.', errors);
-  const user = updateUserProfile(session.userId, values);
-  return json(200, {profile: publicUserProfile(user)});
+  return transaction(() => {
+    const user = updateUserProfile(session.userId, values);
+    const activeEntry = allQueueEntries().find(entry => entry.userId === session.userId);
+    if (activeEntry) {
+      notifyApproaching(queueForService(activeEntry.serviceId), findServiceById(activeEntry.serviceId));
+    }
+    return json(200, {profile: publicUserProfile(user)});
+  });
 }

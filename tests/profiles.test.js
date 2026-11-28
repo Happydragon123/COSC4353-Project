@@ -49,7 +49,9 @@ test('users can update optional contact information and preferences', () => {
 test('profile updates reject invalid input and cannot change the email reference', () => {
   const account = register();
   const token = account.body.token;
-  for (const body of [null, [], {}, {fullName:''}, {contactInfo:42}, {contactInfo:'x'.repeat(201)}, {preferences:[]}, {preferences:null}]) {
+  for (const body of [null, [], {}, {fullName:''}, {contactInfo:42}, {contactInfo:'x'.repeat(201)},
+    {preferences:[]}, {preferences:null}, {preferences:{turnReminderMinutes:0}},
+    {preferences:{turnReminderMinutes:'10'}}]) {
     assert.equal(api('PUT', '/api/profile', {token, body}).status, 400, JSON.stringify(body));
   }
   const emailOnly = api('PUT', '/api/profile', {token, body:{email:'other@example.com'}});

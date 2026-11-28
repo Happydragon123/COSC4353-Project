@@ -53,6 +53,9 @@ test('joining triggers server-generated join and approaching notifications for f
 
 test('serving or leaving promotes waiting users and triggers the approaching notification once', () => {
   const first = register('First'), second = register('Second'), third = register('Third'), fourth = register('Fourth');
+  for (const token of [third, fourth]) {
+    api('PUT', '/api/profile', token, {preferences:{turnReminderMinutes:20}});
+  }
   for (const token of [first, second, third, fourth]) join(token);
   assert.deepEqual(notes(third).map(n => n.type), ['joined']);
   const staff = admin();
@@ -68,6 +71,7 @@ test('serving or leaving promotes waiting users and triggers the approaching not
 
 test('priority displacement never duplicates approaching alerts, and rejoining creates a new visit', () => {
   const low = register('Low'), high = register('High'), other = register('Other');
+  api('PUT', '/api/profile', low, {preferences:{turnReminderMinutes:20}});
   join(low, 'low');
   join(high, 'high');
   join(other, 'high');
@@ -79,6 +83,23 @@ test('priority displacement never duplicates approaching alerts, and rejoining c
   const alerts = notes(low).filter(n => n.type === 'approaching');
   assert.equal(alerts.length, 2);
   assert.notEqual(alerts[0].entryId, alerts[1].entryId);
+});
+
+test('smart reminders use each user preference and fire only inside that estimate window', () => {
+  const first = register('First'), five = register('Five'), twenty = register('Twenty');
+  api('PUT', '/api/profile', five, {preferences:{turnReminderMinutes:5}});
+  api('PUT', '/api/profile', twenty, {preferences:{turnReminderMinutes:20}});
+  join(first, 'normal', 'tech');
+  join(five, 'normal', 'tech');
+  join(twenty, 'normal', 'tech');
+  assert.equal(notes(five).filter(n => n.type === 'approaching').length, 0);
+  assert.equal(notes(twenty).filter(n => n.type === 'approaching').length, 0);
+  const staff = admin();
+  api('POST', '/api/queues/tech/serve', staff);
+  assert.match(notes(five)[0].text, /about 0 minutes away.*#1/);
+  assert.match(notes(twenty)[0].text, /about 15 minutes away.*#2/);
+  api('POST', '/api/queues/tech/serve', staff);
+  assert.equal(notes(twenty).filter(n => n.type === 'approaching').length, 1);
 });
 
 test('mark all read is idempotent, account scoped, and future notifications are unread', () => {

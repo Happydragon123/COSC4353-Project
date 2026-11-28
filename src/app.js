@@ -1,6 +1,6 @@
 import {api, refreshAccountData} from './data/api.js';
 import {state} from './shared/state.js';
-import {session,isAdmin,clearSession} from './data/store.js';
+import {session,isAdmin,clearSession,currentData} from './data/store.js';
 import {authView,submitAuth,logoutRemote,restoreSession} from './features/auth/auth.js';
 import {dashboard,joinPage,statusPage,historyPage} from './features/user/screens.js';
 import {joinQueue,leaveQueue} from './features/user/queue-actions.js';
@@ -53,6 +53,14 @@ function resetClientState(){
   state.adminSelected='advising';
 }
 app.addEventListener('submit',e=>{
+  if(e.target.id==='reminder-form'){
+    e.preventDefault();
+    const minutes=Number(new FormData(e.target).get('turnReminderMinutes'));
+    const preferences={...(currentData().profile?.preferences||{}),turnReminderMinutes:minutes};
+    return api('/api/profile',{method:'PUT',body:{preferences}})
+      .then(()=>refreshAccountData()).then(()=>{render();toast(`Smart reminder set for ${minutes} minutes before your turn.`)})
+      .catch(error=>toast(error.message||'Could not save reminder time.'));
+  }
   if(e.target.id==='service-form'){e.preventDefault();return submitService(e.target,{render,toast})}
   if(e.target.id==='report-form'){
     e.preventDefault();

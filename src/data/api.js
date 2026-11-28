@@ -49,12 +49,14 @@ export async function refreshAccountData() {
       replaceAdminQueues(Object.fromEntries(queues));
     }
   } else {
-    const [services, queue, history, notifications] = await Promise.all([
-      api('/api/services'), api('/api/queue/me'), api('/api/history'), api('/api/notifications')
+    const [services, queue, history, notifications, profile] = await Promise.all([
+      api('/api/services'), api('/api/queue/me'), api('/api/history'), api('/api/notifications'),
+      api('/api/profile')
     ]);
     if (session()?.token === token) {
       replaceServices(services.services);
-      replaceData({queue:queue.entry, history:history.history, notifications:notifications.notifications});
+      replaceData({queue:queue.entry, history:history.history,
+        notifications:notifications.notifications, profile:profile.profile});
     }
   }
 }

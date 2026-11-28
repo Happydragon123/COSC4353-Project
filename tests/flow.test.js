@@ -204,7 +204,9 @@ test('server queue movement refreshes notifications and served history', async (
     preventDefault() {}
   });
 
-  const {currentData} = await import('../src/data/store.js');
+  const {currentData, session} = await import('../src/data/store.js');
+  handleApi({method:'PUT',pathname:'/api/profile',headers:{authorization:`Bearer ${session().token}`},
+    body:{preferences:{turnReminderMinutes:15}}});
   await click('', {quickjoin: 'advising'});
   await click('join-button');
   assert.equal(currentData().queue.position, 4);
@@ -217,7 +219,7 @@ test('server queue movement refreshes notifications and served history', async (
   serve();
   await click('refresh-queue');
   assert.equal(currentData().queue.position, 2);
-  assert.match(currentData().notifications[0].text, /Almost ready/);
+  assert.match(currentData().notifications[0].text, /Smart reminder/);
   await click('mark-read');
   assert.ok(currentData().notifications.every(n => n.read));
   serve();
