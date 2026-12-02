@@ -3,8 +3,7 @@ import {requireAuth} from './auth.js';
 import {json} from './errors.js';
 import {estimateWaitMinutes} from './wait-time.js';
 import {addNotification, findUserById, notificationsForUser, markNotificationsRead} from './memory.js';
-
-export const DEFAULT_REMINDER_MINUTES = 10;
+import {isWithinReminderWindow} from '../shared/reminders.js';
 
 export function notifyQueueEvent(entry, type, text) {
   addNotification(entry.userId, {entryId: entry.id, serviceId: entry.serviceId, type, text});
@@ -17,9 +16,9 @@ export function notifyApproaching(queue, service) {
   queue.forEach((entry, index) => {
     if (entry.approachingNotified) return;
     const user = findUserById(entry.userId);
-    const leadTime = user?.preferences?.turnReminderMinutes ?? DEFAULT_REMINDER_MINUTES;
+    const leadTime = user?.preferences?.turnReminderMinutes;
     const estimate = estimateWaitMinutes(index + 1, service.expectedDuration);
-    if (estimate > leadTime) return;
+    if (!isWithinReminderWindow(estimate, leadTime)) return;
     notifyQueueEvent(entry, 'approaching',
       `Smart reminder: your turn at ${service.name} is about ${estimate} minutes away ` +
       `(position #${index + 1}). Please be ready.`);

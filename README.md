@@ -47,7 +47,8 @@ giving them time to return and prepare for service.
 
 - Stores `turnReminderMinutes` in existing profile preferences
 - Uses the existing wait-time calculation
-- Recalculates after joins, departures, service completions, and priority changes
+- Recalculates after joins, departures, service completions, priority changes, and service duration edits
+- Uses the same estimate and reminder window for the Queue Status indicator
 - Uses the existing persistent notification system
 - Prevents duplicate reminders with the existing per-visit notification flag
 - Defaults to 10 minutes for users who have not selected a preference

@@ -172,6 +172,13 @@ test('create and edit services through delegated events and use new IDs in queue
 });
 
 test('server queue movement refreshes notifications and served history', async () => {
+  const staff = handleApi({method:'POST',pathname:'/api/auth/login',body:{email:'admin@queuesmart.local',password:'admin1234'}}).body.token;
+  const updateDuration = expectedDuration => handleApi({
+    method: 'PUT', pathname: '/api/services/advising',
+    headers: {authorization: `Bearer ${staff}`}, body: {expectedDuration}
+  });
+  assert.equal(updateDuration(20).status, 200);
+
   for (let index = 0; index < 3; index++) {
     const registered = handleApi({
       method: 'POST',
@@ -210,8 +217,10 @@ test('server queue movement refreshes notifications and served history', async (
   await click('', {quickjoin: 'advising'});
   await click('join-button');
   assert.equal(currentData().queue.position, 4);
+  const entryId = currentData().queue.id;
+  const remindersForVisit = () => currentData().notifications.filter(note =>
+    note.entryId === entryId && note.type === 'approaching');
 
-  const staff = handleApi({method:'POST',pathname:'/api/auth/login',body:{email:'admin@queuesmart.local',password:'admin1234'}}).body.token;
   const serve = () => handleApi({method:'POST',pathname:'/api/queues/advising/serve',headers:{authorization:`Bearer ${staff}`}});
   serve();
   await click('refresh-queue');
@@ -219,7 +228,20 @@ test('server queue movement refreshes notifications and served history', async (
   serve();
   await click('refresh-queue');
   assert.equal(currentData().queue.position, 2);
-  assert.match(currentData().notifications[0].text, /Smart reminder/);
+  assert.equal(currentData().queue.estimate, 20);
+  assert.match(app.innerHTML, /<strong>Waiting<\/strong>/);
+  assert.equal(remindersForVisit().length, 0);
+
+  assert.equal(updateDuration(15).status, 200);
+  await click('refresh-queue');
+  assert.equal(currentData().queue.position, 2);
+  assert.equal(currentData().queue.estimate, 15);
+  assert.match(app.innerHTML, /<strong>Almost ready<\/strong>/);
+  assert.equal(remindersForVisit().length, 1);
+  assert.match(remindersForVisit()[0].text, /Smart reminder.*15 minutes/);
+  assert.equal(updateDuration(10).status, 200);
+  await click('refresh-queue');
+  assert.equal(remindersForVisit().length, 1);
   await click('mark-read');
   assert.ok(currentData().notifications.every(n => n.read));
   serve();

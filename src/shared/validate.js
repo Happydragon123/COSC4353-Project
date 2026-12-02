@@ -1,3 +1,5 @@
+import {REMINDER_WINDOWS} from './reminders.js';
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PRIORITIES = ['low', 'medium', 'high'];
 
@@ -102,7 +104,7 @@ export function validateUserProfile(input = {}) {
     if (!preferences || typeof preferences !== 'object' || Array.isArray(preferences)) {
       errors.preferences = 'Preferences must be an object.';
     } else if (Object.hasOwn(preferences, 'turnReminderMinutes') &&
-        ![5, 10, 15, 20].includes(preferences.turnReminderMinutes)) {
+        !REMINDER_WINDOWS.includes(preferences.turnReminderMinutes)) {
       errors.preferences = 'Reminder time must be 5, 10, 15, or 20 minutes.';
     } else if (JSON.stringify(preferences).length > 2000) {
       errors.preferences = 'Preferences are too large.';

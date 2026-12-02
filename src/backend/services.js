@@ -1,6 +1,9 @@
 import {validateService, validateServicePatch} from '../shared/validate.js';
 import {HttpError, json} from './errors.js';
 import {requireAdmin, requireAuth} from './auth.js';
+import {transaction} from './database.js';
+import {notifyApproaching} from './notifications.js';
+import {queueForService} from './queue-repository.js';
 import {addService, findServiceById, listServices, publicService, updateServiceRecord} from './memory.js';
 
 function requireBody(body) {
@@ -26,11 +29,17 @@ export function createService(token, body) {
 export function updateService(token, id, body) {
   requireAdmin(token);
   requireBody(body);
-  if (!findServiceById(id)) throw new HttpError(404, 'This service no longer exists.');
-  const {values, errors} = validateServicePatch(body);
-  if (Object.keys(errors).length) throw new HttpError(400, 'Please correct the highlighted fields.', errors);
-  const service = updateServiceRecord(id, values);
-  return json(200, {service: publicService(service)});
+  return transaction(() => {
+    const previous = findServiceById(id);
+    if (!previous) throw new HttpError(404, 'This service no longer exists.');
+    const {values, errors} = validateServicePatch(body);
+    if (Object.keys(errors).length) throw new HttpError(400, 'Please correct the highlighted fields.', errors);
+    const service = updateServiceRecord(id, values);
+    if (service.expectedDuration !== previous.expectedDuration) {
+      notifyApproaching(queueForService(id), service);
+    }
+    return json(200, {service: publicService(service)});
+  });
 }
 
 export function getService(token, id) {
