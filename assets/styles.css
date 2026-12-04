@@ -6,6 +6,7 @@ select{font:inherit}
 /* Admin Service Management */
 .admin-service-form{margin-bottom:24px}
 .admin-service-form .field textarea,.admin-service-form .field select{font:inherit;width:100%;border:1px solid #d8e3e5;border-radius:10px;padding:12px 14px;background:#fff;color:#152f3d}
+.password-input{position:relative}.field .password-input input{padding-right:68px}.password-toggle{position:absolute;right:5px;top:5px;height:38px;border:0;border-radius:7px;background:transparent;color:#087e79;font-size:12px;font-weight:800;padding:0 10px}.password-toggle:hover{background:#edf7f6}.password-toggle:focus-visible{outline:2px solid #0b827d;outline-offset:1px}
 .admin-service-form .field textarea{resize:vertical}
 .admin-service-form .field select{height:48px}
 .admin-service-form .field textarea:focus,.admin-service-form .field select:focus{outline:0;border-color:#0b827d;box-shadow:0 0 0 3px #0b827d20}

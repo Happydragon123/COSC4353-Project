@@ -44,6 +44,36 @@ test('register, join, receive join notification, leave, and review history', asy
   assert.match(app.innerHTML,/Log in/);
 });
 
+test('a post-registration refresh failure does not report account creation as failed', async () => {
+  await click('', {auth:'register'});
+  const workingFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    if (new URL(url, 'http://localhost').pathname === '/api/services') {
+      return {ok:false, status:500, json:async () => ({error:'Server error'})};
+    }
+    return workingFetch(url, options);
+  };
+  try {
+    await handlers.submit({
+      target:{
+        id:'auth-form',
+        elements:{
+          name:{value:'Refresh Failure'},
+          email:{value:'refresh-failure@example.com'},
+          password:{value:'password123'},
+          confirm:{value:'password123'}
+        }
+      },
+      preventDefault(){}
+    });
+    assert.match(app.innerHTML, /Available services/);
+    assert.match(state.toast, /Account created/);
+  } finally {
+    globalThis.fetch = workingFetch;
+    await click('logout');
+  }
+});
+
 test('seeded admin lands on the admin portal', async ()=>{
   const adminForm={elements:{email:{value:'admin@queuesmart.local'},password:{value:'admin1234'}}};
   await handlers.submit({target:{id:'auth-form',...adminForm},preventDefault(){}});
@@ -69,6 +99,7 @@ test('admin can manage a service queue', async () => {
 
 const {SERVICES} = await import('../src/data/services.js');
 const {state} = await import('../src/shared/state.js');
+const {authView, togglePasswordVisibility} = await import('../src/features/auth/auth.js');
 const {validateService} = await import('../src/features/admin/service-actions.js');
 const {adminQueue} = await import('../src/data/store.js');
 const {serveNextUser} = await import('../src/features/admin/queue-actions.js');
@@ -76,6 +107,31 @@ const validService = {name:' New Service ', description:' Help with questions. '
 const serviceForm = values => ({id:'service-form', elements:Object.fromEntries(Object.entries(values).map(([key,value])=>[key,{value}]))});
 const submitServiceForm = values => handlers.submit({target:serviceForm(values),preventDefault(){}});
 const loginAdmin = () => handlers.submit({target:{id:'auth-form',elements:{email:{value:'admin@queuesmart.local'},password:{value:'admin1234'}}},preventDefault(){}});
+
+test('password controls reveal and hide login and confirmation values', () => {
+  state.authPage = 'register';
+  const markup = authView();
+  assert.match(markup, /data-password-toggle="password"/);
+  assert.match(markup, /data-password-toggle="confirm"/);
+
+  const input = {type:'password'};
+  const button = {textContent:'Show', attributes:{}, setAttribute(name,value){this.attributes[name]=value;}};
+  const previous = elements.password;
+  elements.password = input;
+  try {
+    togglePasswordVisibility('password', button);
+    assert.equal(input.type, 'text');
+    assert.equal(button.textContent, 'Hide');
+    assert.equal(button.attributes['aria-pressed'], 'true');
+    togglePasswordVisibility('password', button);
+    assert.equal(input.type, 'password');
+    assert.equal(button.textContent, 'Show');
+    assert.equal(button.attributes['aria-pressed'], 'false');
+  } finally {
+    elements.password = previous;
+    state.authPage = 'login';
+  }
+});
 
 test('service validation handles blanks, name limits, durations, and priority', () => {
   assert.deepEqual(validateService(validService), {

@@ -39,6 +39,7 @@ createServer(async (request, response) => {
       response.writeHead(result.status, headers).end(JSON.stringify(result.body));
     } catch (error) {
       const status = error.status || 500;
+      if (status === 500) console.error('Unhandled API error:', error);
       response.writeHead(status, {'Content-Type':'application/json; charset=utf-8','X-Content-Type-Options':'nosniff'})
         .end(JSON.stringify({error: status === 400 ? 'Invalid JSON' : 'Server error'}));
     }

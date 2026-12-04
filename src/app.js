@@ -1,7 +1,7 @@
 import {api, refreshAccountData} from './data/api.js';
 import {state} from './shared/state.js';
 import {session,isAdmin,clearSession,currentData} from './data/store.js';
-import {authView,submitAuth,logoutRemote,restoreSession} from './features/auth/auth.js';
+import {authView,submitAuth,logoutRemote,restoreSession,togglePasswordVisibility} from './features/auth/auth.js';
 import {dashboard,joinPage,statusPage,historyPage} from './features/user/screens.js';
 import {joinQueue,leaveQueue} from './features/user/queue-actions.js';
 import {adminDashboard,serviceManagement,queueManagement,reportingModule} from './features/admin/screens.js';
@@ -72,7 +72,8 @@ app.addEventListener('submit',e=>{
 app.addEventListener('click',async e=>{
   const el=e.target.closest('button');
   if(!el)return;
-  if(el.dataset.auth){state.authPage=el.dataset.auth;render()}
+  if(el.dataset.passwordToggle){togglePasswordVisibility(el.dataset.passwordToggle,el)}
+  else if(el.dataset.auth){state.authPage=el.dataset.auth;render()}
   else if(el.dataset.page)return navigate(el.dataset.page);
   else if(el.dataset.action==='create-service'&&isAdmin()){
     state.serviceForm={id:null};render();document.getElementById('service-name').focus();
