@@ -41,7 +41,14 @@ export function reportingModule() {
 }
 
 function shell(content){
-  return `<div class="shell">${sidebar()}<main class="main"><header class="topbar"><span class="topbar-title">QueueSmart / Admin dashboard</span><div class="top-actions"><span class="avatar" title="${escapeHTML(session().name)}">${escapeHTML(session().name.slice(0,1).toUpperCase())}</span></div></header>${content}</main></div>${state.toast?`<div class="toast" role="status">${escapeHTML(state.toast)}</div>`:''}`;
+  const pageTitles = {
+    'admin-dashboard': 'Admin dashboard',
+    'admin-services': 'Service Management',
+    'admin-queue': 'Queue Management',
+    'admin-reports': 'Reports'
+  };
+  const pageTitle = pageTitles[state.page] || 'Admin dashboard';
+  return `<div class="shell">${sidebar()}<main class="main"><header class="topbar"><span class="topbar-title">QueueSmart / ${pageTitle}</span><div class="top-actions"><span class="avatar" title="${escapeHTML(session().name)}">${escapeHTML(session().name.slice(0,1).toUpperCase())}</span></div></header>${content}</main></div>${state.toast?`<div class="toast" role="status">${escapeHTML(state.toast)}</div>`:''}`;
 }
 
 export function adminDashboard() {
@@ -104,7 +111,7 @@ function serviceForm() {
   return `
     <section class="card admin-service-form" aria-labelledby="service-form-title">
       <h2 id="service-form-title">${editing ? 'Edit Service' : 'Create Service'}</h2>
-      <p class="muted" id="service-form-note">Changes are stored on the server until it restarts.</p>
+      <p class="muted" id="service-form-note">Click Save to store your changes. Saved changes remain available after server restarts.</p>
       <form id="service-form" novalidate aria-describedby="service-form-note">
         <div class="field">
           <label for="service-name">Service Name</label>
